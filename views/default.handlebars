@@ -5871,10 +5871,12 @@
             // Windows agent install
             x += '<div id=agins_windows>' + format("To add a new computer to the device group of \"{0}\", download the mesh agent and install it onto the designated computer to manage. This agent has server and device group information embedded within it.", EscapeHtml(mesh.name)) + '<br /><br />';
             x += addHtmlValue("Mesh Agent", '<a id=aginsw32lnk name="meshagents?id=3&meshid=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key?('&key=' + urlargs.key):'') + '" title="' + "x86 32bit version of the MeshAgent" + '">' + "Windows x86-32 (.exe)" + '</a> <img src=images/link4.png height=10 width=10 title="' + "Copy Windows x86 32bit agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshagents?id=3&meshid=' + meshid.split('/')[2] + '&installflags=",1)>');
+            x += addAgentPublicLinkRow(3, "Windows x86-32 (.exe)");
             x += addHtmlValue("Mesh Agent", '<a id=aginsw64lnk name="meshagents?id=4&meshid=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key?('&key=' + urlargs.key):'') + '" title="' + "x86 64bit version of the MeshAgent" + '">' + "Windows x86-64 (.exe)" + '</a> <img src=images/link4.png height=10 width=10 title="' + "Copy Windows x86 64bit agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshagents?id=4&meshid=' + meshid.split('/')[2] + '&installflags=",1)>');
+            x += addAgentPublicLinkRow(4, "Windows x86-64 (.exe)");
             x += addHtmlValue("Mesh Agent", '<a id=aginswa64lnk name="meshagents?id=43&meshid=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key?('&key=' + urlargs.key):'') + '" title="' + "ARM 64bit version of the MeshAgent" + '">' + "Windows ARM-64 (.exe)" + '</a> <img src=images/link4.png height=10 width=10 title="' + "Copy Windows ARM 64bit agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshagents?id=43&meshid=' + meshid.split('/')[2] + '&installflags=",1)>');
+            x += addAgentPublicLinkRow(43, "Windows ARM-64 (.exe)");
             if (debugmode > 0) { x += addHtmlValue("Settings File", '<a id=aginswmshlnk name="meshsettings?id=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key?('&key=' + urlargs.key):'') + '">' + format("{0} settings (.msh)", EscapeHtml(mesh.name)) + '</a>'); }
-            x += addAgentPublicLinkRow(3) + addAgentPublicLinkRow(4) + addAgentPublicLinkRow(43);
             x += '</div>';
 
             // Linux agent install
@@ -5885,9 +5887,11 @@
             // macOS agent install
             x += '<div id=agins_osx style=display:none>' + format("To add a new computer to the device group of \"{0}\", download the mesh agent and install it onto the designated computer to manage. This agent installer has server and device group information embedded within it.", EscapeHtml(mesh.name)) + '<br /><br />';
             x += addHtmlValue("Mesh Agent", '<a onclick=downloadFile("meshosxagent?id=16&meshid=' + meshid.split('/')[2] + (urlargs.key?('&key=' + urlargs.key):'') + '") title="' + "x86-64bit version of macOS Mesh Agent" + '">' + "macOS x86-64bit" + '</a> <img src=images/link4.png height=10 width=10 title="' + "Copy macOS agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshosxagent?id=16&meshid=' + meshid.split('/')[2] + '",0)>');
+            x += addAgentPublicLinkRow(16, "macOS x86-64bit");
             x += addHtmlValue("Mesh Agent", '<a onclick=downloadFile("meshosxagent?id=29&meshid=' + meshid.split('/')[2] + (urlargs.key?('&key=' + urlargs.key):'') + '") title="' + "ARM 64bit version of macOS Mesh Agent" + '">' + "macOS ARM (64bit)" + '</a> <img src=images/link4.png height=10 width=10 title="' + "Copy macOS agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshosxagent?id=29&meshid=' + meshid.split('/')[2] + '",0)>');
+            x += addAgentPublicLinkRow(29, "macOS ARM (64bit)");
             x += addHtmlValue("Mesh Agent", '<a onclick=downloadFile("meshosxagent?id=10005&meshid=' + meshid.split('/')[2] + (urlargs.key?('&key=' + urlargs.key):'') + '") title="' + "Universal version of macOS Mesh Agent" + '">' + "macOS (Universal)" + '</a> <img src=images/link4.png height=10 width=10 title="' + "Copy macOS agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshosxagent?id=10005&meshid=' + meshid.split('/')[2] + '",0)>');
-            x += addAgentPublicLinkRow(16) + addAgentPublicLinkRow(29) + addAgentPublicLinkRow(10005);
+            x += addAgentPublicLinkRow(10005, "macOS (Universal)");
             x += '</div>';
 
             // QR code agent install
@@ -5959,11 +5963,11 @@
         function copyAgentIdValue(id) { copyTextToClip(Q(id).value); }
 
         // Build the share public link row that sits under one agent download link
-        function addAgentPublicLinkRow(agentType) {
-            var r = '<div id=agins_pl_' + agentType + ' style=display:none>';
-            r += addHtmlValue('', '<label><input id=agins_plc_' + agentType + ' type=checkbox onchange=agentPublicLinkChange(' + agentType + ') /> <span style=font-size:x-small>' + "Share public link" + '</span></label>');
-            r += '<div id=agins_plb_' + agentType + ' style=display:none>';
-            r += addHtmlValue('', '<input id=agins_plu_' + agentType + ' type=text style=width:216px;font-size:x-small readonly /> <img src=images/link4.png height=10 width=10 title="' + "Copy public link to clipboard" + '" style=cursor:pointer onclick=copyAgentIdValue("agins_plu_' + agentType + '")>');
+        function addAgentPublicLinkRow(agentType, agentName) {
+            var r = '<div id=agins_pl_' + agentType + ' style=display:none;margin:0px 0px 8px 120px>';
+            r += '<label style=font-size:x-small><input id=agins_plc_' + agentType + ' type=checkbox style=vertical-align:middle onchange=agentPublicLinkChange(' + agentType + ') /> ' + format("Share public link for {0}", agentName) + '</label>';
+            r += '<div id=agins_plb_' + agentType + ' style=display:none;margin-top:2px>';
+            r += '<input id=agins_plu_' + agentType + ' type=text style=width:200px;font-size:x-small readonly /> <img src=images/link4.png height=10 width=10 title="' + "Copy public link to clipboard" + '" style=cursor:pointer;vertical-align:middle onclick=copyAgentIdValue("agins_plu_' + agentType + '")>';
             r += '</div></div>';
             return r;
         }
