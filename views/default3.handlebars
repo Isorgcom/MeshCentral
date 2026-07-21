@@ -6838,15 +6838,8 @@
             x += addHtmlValue("Mesh Agent", '<a class=text-decoration-underline id=aginsw64lnk name="meshagents?id=4&meshid=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key ? ('&key=' + urlargs.key) : '') + '" title="' + "x86 64bit version of the MeshAgent" + '">' + "Windows x86-64 (.exe)" + '</a> <i class="fa-regular fa-clipboard" title="' + "Copy Windows x86 64bit agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshagents?id=4&meshid=' + meshid.split('/')[2] + '&installflags=",1)></i>', ['col-md-4', 'col-md-8']);
             x += addHtmlValue("Mesh Agent", '<a class=text-decoration-underline id=aginswa64lnk name="meshagents?id=43&meshid=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key ? ('&key=' + urlargs.key) : '') + '" title="' + "ARM 64bit version of the MeshAgent" + '">' + "Windows ARM-64 (.exe)" + '</a> <i class="fa-regular fa-clipboard" title="' + "Copy Windows ARM 64bit agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshagents?id=43&meshid=' + meshid.split('/')[2] + '&installflags=",1)></i>', ['col-md-4', 'col-md-8']);
             if (debugmode > 0) { x += addHtmlValue("Settings File", '<a id=aginswmshlnk name="meshsettings?id=' + meshid.split('/')[2] + '&installflags=0' + (urlargs.key ? ('&key=' + urlargs.key) : '') + '">' + format("{0} settings (.msh)", EscapeHtml(mesh.name)) + '</a>'); }
+            x += addAgentPublicLinkRow(3) + addAgentPublicLinkRow(4) + addAgentPublicLinkRow(43);
             x += '</div>';
-
-            // Public download link section, shown for the agent types that support it
-            x += '<div id=agins_publink style=display:none><hr>';
-            x += addHtmlValue("Public Link", '<div class=form-check><input class=form-check-input id=aginsPubLinkCheck type=checkbox onchange=agentPublicLinkChange() /><label class=form-check-label for=aginsPubLinkCheck>' + "Share public link" + '</label></div>', ['col-md-4', 'col-md-8']);
-            x += '<div id=agins_publink_box style=display:none>';
-            x += addHtmlValue("URL", '<input class=form-control id=aginsPubLinkUrl type=text readonly /> <i class="fa-regular fa-clipboard" title="' + "Copy public link to clipboard" + '" style=cursor:pointer onclick=copyAgentIdValue("aginsPubLinkUrl")></i>', ['col-md-4', 'col-md-8']);
-            x += '<div class=small>' + "Anyone with this link can download this agent installer without logging in. Clear the checkbox to stop the link from working." + '</div>';
-            x += '</div></div>';
 
             // Linux agent install
             x += '<div id=agins_linux style=display:none>' + format("To add a new computer to the device group of \"{0}\", run the following command. Root credentials will be needed.", EscapeHtml(mesh.name)) + '<br />';
@@ -6858,6 +6851,7 @@
             x += addHtmlValue("Mesh Agent", '<a class=text-decoration-underline onclick=downloadFile("meshosxagent?id=16&meshid=' + meshid.split('/')[2] + (urlargs.key ? ('&key=' + urlargs.key) : '') + '") title="' + "x86-64bit version of macOS Mesh Agent" + '">' + "macOS x86-64bit" + '</a> <i class="fa-regular fa-clipboard" title="' + "Copy macOS agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshosxagent?id=16&meshid=' + meshid.split('/')[2] + '",0)></i>', ['col-md-4', 'col-md-8']);
             x += addHtmlValue("Mesh Agent", '<a class=text-decoration-underline onclick=downloadFile("meshosxagent?id=29&meshid=' + meshid.split('/')[2] + (urlargs.key ? ('&key=' + urlargs.key) : '') + '") title="' + "ARM 64bit version of macOS Mesh Agent" + '">' + "macOS ARM (64bit)" + '</a> <i class="fa-regular fa-clipboard" title="' + "Copy macOS agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshosxagent?id=29&meshid=' + meshid.split('/')[2] + '",0)></i>', ['col-md-4', 'col-md-8']);
             x += addHtmlValue("Mesh Agent", '<a class=text-decoration-underline onclick=downloadFile("meshosxagent?id=10005&meshid=' + meshid.split('/')[2] + (urlargs.key ? ('&key=' + urlargs.key) : '') + '") title="' + "Universal version of macOS Mesh Agent" + '">' + "macOS (Universal)" + '</a> <i class="fa-regular fa-clipboard" title="' + "Copy macOS agent URL to clipboard" + '" style=cursor:pointer onclick=copyAgentUrl("meshosxagent?id=10005&meshid=' + meshid.split('/')[2] + '",0)></i>', ['col-md-4', 'col-md-8']);
+            x += addAgentPublicLinkRow(16) + addAgentPublicLinkRow(29) + addAgentPublicLinkRow(10005);
             x += '</div>';
 
             // QR code agent install
@@ -7015,59 +7009,57 @@
             //showNotification('center', null, 'Copied to clipboard', 'success', null, 3000, '300px', '30px');
         }
 
-        // Return the agent type currently selected in the add agent dialog, or null if
-        // this selection has no single agent file a public link could point at.
-        function getSelectedAgentType() {
-            switch (Q('aginsSelect').value) {
-                case '0': { // Windows, the installation type select picks the file
-                    if (Q('aginsType').value == '1') return null; // Interactive only has no service installer
-                    return 4; // Windows x86-64
-                }
-                case '5': return parseInt(Q('aginsSysType').value); // Binary installer, the system type select is the agent type
-                case '2': return 10005; // Apple macOS universal
-                default: return null; // Uninstall, mobile, assistant and script based installs
+        // Build the share public link row that sits under one agent download link
+        function addAgentPublicLinkRow(agentType) {
+            var r = '<div id=agins_pl_' + agentType + ' style=display:none>';
+            r += addHtmlValue('', '<div class=form-check><input class=form-check-input id=agins_plc_' + agentType + ' type=checkbox onchange=agentPublicLinkChange(' + agentType + ') /><label class="form-check-label small" for=agins_plc_' + agentType + '>' + "Share public link" + '</label></div>', ['col-md-4', 'col-md-8']);
+            r += '<div id=agins_plb_' + agentType + ' style=display:none>';
+            r += addHtmlValue('', '<input class="form-control form-control-sm" id=agins_plu_' + agentType + ' type=text readonly /> <i class="fa-regular fa-clipboard" title="' + "Copy public link to clipboard" + '" style=cursor:pointer onclick=copyAgentIdValue("agins_plu_' + agentType + '")></i>', ['col-md-4', 'col-md-8']);
+            r += '</div></div>';
+            return r;
+        }
+
+        // Agent types that can have a public download link, must match the rows added above
+        var agentPublicLinkTypes = [3, 4, 43, 16, 29, 10005];
+
+        // Show the share rows this user is allowed to use and ask the server for existing links
+        function updateAgentPublicLink() {
+            const mesh = meshes[agentPublicLinkMeshId];
+            const allowed = (mesh != null) && ((GetMeshRights(mesh) & 1) != 0);
+            for (var i in agentPublicLinkTypes) {
+                const agentType = agentPublicLinkTypes[i];
+                if (Q('agins_pl_' + agentType) == null) continue;
+                QV('agins_pl_' + agentType, allowed);
+                if (allowed == false) continue;
+                // Ask the server for an existing link, this does not create one
+                meshserver.send({ action: 'meshdownloadlink', meshid: mesh._id, agenttype: agentType, get: true });
             }
         }
 
-        // Show or hide the public link section and load any existing link for this selection
-        function updateAgentPublicLink() {
-            if (Q('agins_publink') == null) return;
-            const mesh = meshes[agentPublicLinkMeshId];
-            const agentType = getSelectedAgentType();
-            QV('agins_publink', (agentType != null) && (mesh != null) && ((GetMeshRights(mesh) & 1) != 0));
-            Q('aginsPubLinkCheck').checked = false;
-            Q('aginsPubLinkUrl').value = '';
-            QV('agins_publink_box', false);
-            if ((agentType == null) || (mesh == null)) return;
-            // Ask the server for an existing link, this does not create one
-            meshserver.send({ action: 'meshdownloadlink', meshid: mesh._id, agenttype: agentType, get: true });
-        }
-
-        // The user ticked or cleared the share public link checkbox
-        function agentPublicLinkChange() {
-            const agentType = getSelectedAgentType();
-            if ((agentType == null) || (agentPublicLinkMeshId == null)) return;
-            if (Q('aginsPubLinkCheck').checked == true) {
+        // The user ticked or cleared the share public link checkbox on one agent
+        function agentPublicLinkChange(agentType) {
+            if (agentPublicLinkMeshId == null) return;
+            if (Q('agins_plc_' + agentType).checked == true) {
                 meshserver.send({ action: 'meshdownloadlink', meshid: agentPublicLinkMeshId, agenttype: agentType });
             } else {
                 meshserver.send({ action: 'meshdownloadlink', meshid: agentPublicLinkMeshId, agenttype: agentType, remove: true });
-                Q('aginsPubLinkUrl').value = '';
-                QV('agins_publink_box', false);
+                Q('agins_plu_' + agentType).value = '';
+                QV('agins_plb_' + agentType, false);
             }
         }
 
-        // Show the public link the server returned for the currently selected agent type
+        // Show the public link the server returned for one agent type
         function setAgentPublicLink(message) {
-            if (Q('agins_publink') == null) return;
             if (message.meshid != agentPublicLinkMeshId) return;
-            if (message.agenttype !== getSelectedAgentType()) return; // The selection changed while we were waiting
-            if (typeof message.code != 'string') { Q('aginsPubLinkCheck').checked = false; Q('aginsPubLinkUrl').value = ''; QV('agins_publink_box', false); return; }
+            const agentType = message.agenttype;
+            if (Q('agins_plc_' + agentType) == null) return; // No row for this agent type in the current dialog
+            if (typeof message.code != 'string') { Q('agins_plc_' + agentType).checked = false; Q('agins_plu_' + agentType).value = ''; QV('agins_plb_' + agentType, false); return; }
             var servername = serverinfo.name;
             if ((servername.indexOf('.') == -1) || ((features & 2) != 0)) { servername = window.location.hostname; } // If the server name is not set or it's in LAN-only mode, use the URL hostname as server name.
             const portStr = (serverinfo.port == 443) ? '' : (':' + serverinfo.port);
-            Q('aginsPubLinkCheck').checked = true;
-            Q('aginsPubLinkUrl').value = 'https://' + servername + portStr + domainUrl + 'dl/' + message.code;
-            QV('agins_publink_box', true);
+            Q('agins_plc_' + agentType).checked = true;
+            Q('agins_plu_' + agentType).value = 'https://' + servername + portStr + domainUrl + 'dl/' + message.code;
+            QV('agins_plb_' + agentType, true);
         }
 
         function showNotification(position, title, text, icon, confirmButtonText, timer, width, height) {
