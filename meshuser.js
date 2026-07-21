@@ -2487,8 +2487,9 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     try {
                         if (common.validateString(command.meshid, 8, 134) == false) { err = 'Invalid group identifier'; } // Check the meshid
                         else if (command.meshid.indexOf('/') == -1) { command.meshid = 'mesh/' + domain.id + '/' + command.meshid; }
-                        if ((err == null) && (common.validateInt(command.agenttype, 0, 10000) == false)) { err = 'Invalid agent type'; }
+                        if ((err == null) && (common.validateInt(command.agenttype, 0, 100000) == false)) { err = 'Invalid agent type'; }
                         if ((err == null) && (typeof command.remove != 'boolean') && (command.remove != null)) { err = 'Invalid remove flag'; }
+                        if ((err == null) && (typeof command.get != 'boolean') && (command.get != null)) { err = 'Invalid get flag'; }
                         if (err == null) {
                             mesh = parent.meshes[command.meshid];
                             if (mesh == null) { err = 'Invalid group identifier'; }
@@ -2496,12 +2497,15 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     } catch (ex) { err = 'Validation exception: ' + ex; }
 
                     // Handle any errors
-                    if (err != null) { if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: err })); } catch (ex) { } } break; }
+                    if (err != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: err, meshid: command.meshid, agenttype: command.agenttype, code: null })); } catch (ex) { } break; }
 
                     // Check if this user has rights to do this
-                    if ((parent.GetMeshRights(user, mesh) & MESHRIGHT_EDITMESH) == 0) return;
-                    if ((command.meshid.split('/').length != 3) || (command.meshid.split('/')[1] != domain.id)) return; // Invalid domain, operation only valid for current domain
-                    if (mesh.mtype != 2) return; // Only agent device groups have agent downloads
+                    if (((parent.GetMeshRights(user, mesh) & MESHRIGHT_EDITMESH) == 0) // No rights on this device group
+                        || (command.meshid.split('/').length != 3) || (command.meshid.split('/')[1] != domain.id) // Invalid domain, operation only valid for current domain
+                        || (mesh.mtype != 2)) { // Only agent device groups have agent downloads
+                        try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'Access denied', meshid: command.meshid, agenttype: command.agenttype, code: null })); } catch (ex) { }
+                        break;
+                    }
 
                     // A get only request just reports the current link, it never creates one
                     if (command.get === true) {
