@@ -2503,6 +2503,16 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     if ((command.meshid.split('/').length != 3) || (command.meshid.split('/')[1] != domain.id)) return; // Invalid domain, operation only valid for current domain
                     if (mesh.mtype != 2) return; // Only agent device groups have agent downloads
 
+                    // A get only request just reports the current link, it never creates one
+                    if (command.get === true) {
+                        var existingCode = null;
+                        if ((mesh.invite != null) && (Array.isArray(mesh.invite.dl))) {
+                            for (var i = 0; i < mesh.invite.dl.length; i++) { if (mesh.invite.dl[i].agenttype === command.agenttype) { existingCode = mesh.invite.dl[i].code; break; } }
+                        }
+                        try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok', meshid: mesh._id, agenttype: command.agenttype, code: existingCode })); } catch (ex) { }
+                        break;
+                    }
+
                     if (mesh.invite == null) { mesh.invite = { codes: [], flags: 0 }; }
                     if (!Array.isArray(mesh.invite.dl)) { mesh.invite.dl = []; }
 
@@ -2513,7 +2523,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     var publicCode = null;
                     if (command.remove === true) {
                         // Remove the public link for this agent type, the old code stops working right away
-                        if (dlIndex == -1) { if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok' })); } catch (ex) { } } break; }
+                        if (dlIndex == -1) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok', meshid: mesh._id, agenttype: command.agenttype, code: null })); } catch (ex) { } break; }
                         mesh.invite.dl.splice(dlIndex, 1);
                         if (mesh.invite.dl.length == 0) { delete mesh.invite.dl; }
                         if ((mesh.invite.dl == null) && (Array.isArray(mesh.invite.codes)) && (mesh.invite.codes.length == 0)) { delete mesh.invite; }
@@ -2533,7 +2543,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     if (db.changeStream) { event.noact = 1; } // If DB change stream is active, don't use this event to change the mesh. Another event will come.
                     parent.parent.DispatchEvent(parent.CreateMeshDispatchTargets(mesh, [user._id, 'server-editmesh']), obj, event);
 
-                    if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok', meshid: mesh._id, agenttype: command.agenttype, code: publicCode })); } catch (ex) { } }
+                    try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok', meshid: mesh._id, agenttype: command.agenttype, code: publicCode })); } catch (ex) { }
                     break;
                 }
             case 'removemeshuser':
