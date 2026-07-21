@@ -2476,6 +2476,66 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'editmesh', responseid: command.responseid, result: 'ok' })); } catch (ex) { } }
                     break;
                 }
+            case 'meshdownloadlink':
+                {
+                    // Create or remove a public agent download link for a device group and agent type.
+                    // The public code is a random value mapped to the device group on the server, the
+                    // device group identifier is never used as the public code.
+                    var err = null;
+
+                    // Validate input
+                    try {
+                        if (common.validateString(command.meshid, 8, 134) == false) { err = 'Invalid group identifier'; } // Check the meshid
+                        else if (command.meshid.indexOf('/') == -1) { command.meshid = 'mesh/' + domain.id + '/' + command.meshid; }
+                        if ((err == null) && (common.validateInt(command.agenttype, 0, 10000) == false)) { err = 'Invalid agent type'; }
+                        if ((err == null) && (typeof command.remove != 'boolean') && (command.remove != null)) { err = 'Invalid remove flag'; }
+                        if (err == null) {
+                            mesh = parent.meshes[command.meshid];
+                            if (mesh == null) { err = 'Invalid group identifier'; }
+                        }
+                    } catch (ex) { err = 'Validation exception: ' + ex; }
+
+                    // Handle any errors
+                    if (err != null) { if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: err })); } catch (ex) { } } break; }
+
+                    // Check if this user has rights to do this
+                    if ((parent.GetMeshRights(user, mesh) & MESHRIGHT_EDITMESH) == 0) return;
+                    if ((command.meshid.split('/').length != 3) || (command.meshid.split('/')[1] != domain.id)) return; // Invalid domain, operation only valid for current domain
+                    if (mesh.mtype != 2) return; // Only agent device groups have agent downloads
+
+                    if (mesh.invite == null) { mesh.invite = { codes: [], flags: 0 }; }
+                    if (!Array.isArray(mesh.invite.dl)) { mesh.invite.dl = []; }
+
+                    // Find any existing link for this agent type
+                    var dlIndex = -1;
+                    for (var i = 0; i < mesh.invite.dl.length; i++) { if (mesh.invite.dl[i].agenttype === command.agenttype) { dlIndex = i; break; } }
+
+                    var publicCode = null;
+                    if (command.remove === true) {
+                        // Remove the public link for this agent type, the old code stops working right away
+                        if (dlIndex == -1) { if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok' })); } catch (ex) { } } break; }
+                        mesh.invite.dl.splice(dlIndex, 1);
+                        if (mesh.invite.dl.length == 0) { delete mesh.invite.dl; }
+                        if ((mesh.invite.dl == null) && (Array.isArray(mesh.invite.codes)) && (mesh.invite.codes.length == 0)) { delete mesh.invite; }
+                    } else {
+                        // Return the existing link if there is one, otherwise create a new one
+                        if (dlIndex >= 0) {
+                            publicCode = mesh.invite.dl[dlIndex].code;
+                        } else {
+                            publicCode = parent.crypto.randomBytes(32).toString('hex');
+                            mesh.invite.dl.push({ code: publicCode, agenttype: command.agenttype });
+                        }
+                    }
+
+                    // Save and notify
+                    db.Set(mesh);
+                    var event = { etype: 'mesh', userid: user._id, username: user.name, meshid: mesh._id, name: mesh.name, mtype: mesh.mtype, desc: mesh.desc, flags: mesh.flags, consent: mesh.consent, action: 'meshchange', links: mesh.links, msgid: 142, msgArgs: [mesh.name, [6]], msg: 'Device group "' + mesh.name + '" agent download link changed', domain: domain.id, invite: mesh.invite };
+                    if (db.changeStream) { event.noact = 1; } // If DB change stream is active, don't use this event to change the mesh. Another event will come.
+                    parent.parent.DispatchEvent(parent.CreateMeshDispatchTargets(mesh, [user._id, 'server-editmesh']), obj, event);
+
+                    if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'meshdownloadlink', responseid: command.responseid, result: 'ok', meshid: mesh._id, agenttype: command.agenttype, code: publicCode })); } catch (ex) { } }
+                    break;
+                }
             case 'removemeshuser':
                 {
                     var xdomain, err = null;

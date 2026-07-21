@@ -6096,6 +6096,44 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
     }
 
     // Handle a request to download a mesh agent
+    // Handle a public agent download link. The URL code is a random value that is mapped on the
+    // server to a device group and agent type, the device group identifier is never in the URL.
+    obj.handlePublicAgentDownloadRequest = function (req, res) {
+        const domain = getDomain(req, res);
+        if (domain == null) { parent.debug('web', 'handlePublicAgentDownloadRequest: invalid domain.'); try { res.sendStatus(404); } catch (ex) { } return; }
+
+        // This route hands out an agent without a login, so it must stay off when agent download is locked
+        if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true))) { try { res.sendStatus(404); } catch (ex) { } return; }
+
+        // Check the 3FA URL key if the domain uses one
+        if ((domain.loginkey != null) && (domain.loginkey.indexOf(req.query.key) == -1)) { try { res.sendStatus(404); } catch (ex) { } return; }
+
+        // The code is only ever compared against stored values, it is never used to build a path
+        const code = req.params.code;
+        if ((typeof code != 'string') || (code.length != 64) || (/^[0-9a-f]{64}$/.test(code) == false)) { try { res.sendStatus(404); } catch (ex) { } return; }
+
+        // Look up the device group and agent type this code was created for
+        var mesh = null, agenttype = null;
+        for (var i in obj.meshes) {
+            const m = obj.meshes[i];
+            if ((m.domain != domain.id) || (m.deleted != null) || (m.invite == null) || (!Array.isArray(m.invite.dl))) continue;
+            for (var j = 0; j < m.invite.dl.length; j++) {
+                if (m.invite.dl[j].code === code) { mesh = m; agenttype = m.invite.dl[j].agenttype; break; }
+            }
+            if (mesh != null) break;
+        }
+        if ((mesh == null) || (mesh.mtype != 2) || (typeof agenttype != 'number')) { try { res.sendStatus(404); } catch (ex) { } return; }
+
+        parent.debug('web', 'handlePublicAgentDownloadRequest: sending agent type ' + agenttype + ' for device group ' + mesh._id + '.');
+
+        // Hand the request to the normal agent download code with a short lived device group cookie,
+        // so the agent file and .msh are built exactly the same way as a normal download.
+        if (req.session == null) { req.session = {}; } // This route is used without a login
+        req.query.id = agenttype;
+        req.query.meshid = parent.encodeCookie({ m: mesh._id.split('/')[2] }, parent.invitationLinkEncryptionKey);
+        obj.handleMeshAgentRequest(req, res);
+    };
+
     obj.handleMeshAgentRequest = function (req, res) {
         var domain = getDomain(req, res);
         if (domain == null) { parent.debug('web', 'handleRootRequest: invalid domain.'); try { res.sendStatus(404); } catch (ex) { } return; }
@@ -7356,6 +7394,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                 obj.app.get(url + 'userimage.ashx', handleUserImageRequest);
                 obj.app.post(url + 'amtevents.ashx', obj.bodyParser.urlencoded({ extended: false }), obj.handleAmtEventRequest);
                 obj.app.get(url + 'meshagents', obj.handleMeshAgentRequest);
+                obj.app.get(url + 'dl/:code', obj.handlePublicAgentDownloadRequest);
                 obj.app.get(url + 'messenger', handleMessengerRequest);
                 obj.app.get(url + 'messenger.png', handleMessengerImageRequest);
                 obj.app.get(url + 'meshosxagent', obj.handleMeshOsxAgentRequest);
