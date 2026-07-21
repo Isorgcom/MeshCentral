@@ -427,6 +427,11 @@
           "default": false,
           "description": "When enabled, MeshCentral will block all downloads of MeshAgent including install scripts, if the user is not logged in"
         },
+        "agentPublicLinks": {
+          "type": "boolean",
+          "default": false,
+          "description": "When enabled, public agent download links created for a device group keep working even if lockAgentDownload is set. Only the random per device group and agent type links are allowed without a login, normal agent download URLs still require one."
+        },
         "ignoreAgentHashCheck": {
           "type": [
             "boolean",
@@ -2005,6 +2010,11 @@
             "type": "boolean",
             "default": false,
             "description": "When enabled, MeshCentral will block all downloads of MeshAgent including install scripts, if the user is not logged in"
+          },
+          "agentPublicLinks": {
+            "type": "boolean",
+            "default": false,
+            "description": "When enabled, public agent download links created for a device group keep working even if lockAgentDownload is set. Only the random per device group and agent type links are allowed without a login, normal agent download URLs still require one."
           },
           "geoLocation": {
             "type": "boolean",

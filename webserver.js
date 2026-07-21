@@ -6102,8 +6102,13 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         const domain = getDomain(req, res);
         if (domain == null) { parent.debug('web', 'handlePublicAgentDownloadRequest: invalid domain.'); try { res.sendStatus(404); } catch (ex) { } return; }
 
-        // This route hands out an agent without a login, so it must stay off when agent download is locked
-        if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true))) { try { res.sendStatus(404); } catch (ex) { } return; }
+        // This route hands out an agent without a login. When agent download is locked it stays off unless
+        // public links are turned on for this server or domain, that setting opts in to these links only,
+        // normal agent download URLs still require a login.
+        if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true))) {
+            const publicLinksAllowed = ((obj.parent.config.settings.agentpubliclinks == true) || (domain.agentpubliclinks == true));
+            if (publicLinksAllowed != true) { try { res.sendStatus(404); } catch (ex) { } return; }
+        }
 
         // Check the 3FA URL key if the domain uses one
         if ((domain.loginkey != null) && (domain.loginkey.indexOf(req.query.key) == -1)) { try { res.sendStatus(404); } catch (ex) { } return; }
@@ -6129,6 +6134,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         // Hand the request to the normal agent download code with a short lived device group cookie,
         // so the agent file and .msh are built exactly the same way as a normal download.
         if (req.session == null) { req.session = {}; } // This route is used without a login
+        req.xPublicAgentLink = true; // Set on the server for a request that came in on a valid public link, never from the client
         req.query.id = agenttype;
         req.query.meshid = parent.encodeCookie({ m: mesh._id.split('/')[2] }, parent.invitationLinkEncryptionKey);
         obj.handleMeshAgentRequest(req, res);
@@ -6138,8 +6144,9 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         var domain = getDomain(req, res);
         if (domain == null) { parent.debug('web', 'handleRootRequest: invalid domain.'); try { res.sendStatus(404); } catch (ex) { } return; }
 
-        // If required, check if this user has rights to do this
-        if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true)) && (req.session.userid == null)) { res.sendStatus(401); return; }
+        // If required, check if this user has rights to do this. Requests that arrived on a valid public
+        // agent download link are allowed through, that check is done before this call.
+        if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true)) && (req.session.userid == null) && (req.xPublicAgentLink !== true)) { res.sendStatus(401); return; }
 
         if ((req.query.meshinstall != null) && (req.query.id != null)) {
             if ((domain.loginkey != null) && (domain.loginkey.indexOf(req.query.key) == -1)) { try { res.sendStatus(404); } catch (ex) { } return; } // Check 3FA URL key
@@ -6218,8 +6225,9 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                 var mesh = obj.meshes['mesh/' + domain.id + '/' + req.query.meshid];
                 if (mesh == null) { try { res.sendStatus(401); } catch (ex) { } return; }
 
-                // If required, check if this user has rights to do this
-                if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true))) {
+                // If required, check if this user has rights to do this. Requests that arrived on a valid
+                // public agent download link are allowed through, that check is done before this call.
+                if ((obj.parent.config.settings != null) && ((obj.parent.config.settings.lockagentdownload == true) || (domain.lockagentdownload == true)) && (req.xPublicAgentLink !== true)) {
                     if ((domain.id != mesh.domain) || ((obj.GetMeshRights(req.session.userid, mesh) & 1) == 0)) { try { res.sendStatus(401); } catch (ex) { } return; }
                 }
 
