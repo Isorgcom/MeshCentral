@@ -4258,6 +4258,24 @@ function InstallModuleEx(modulenames, args, func) {
 // Detect CTRL-C on Linux and stop nicely
 process.on('SIGINT', function () { if (meshserver != null) { meshserver.Stop(); meshserver = null; } console.log('Server Ctrl-C exit...'); process.exit(); });
 
+// Keep the server process alive if an unexpected error or promise rejection reaches the top of the stack, instead of
+// exiting and dropping every connected agent and user session. Handlers should still validate their own input; this is
+// a last-resort safety net that logs the error and lets the server keep running.
+process.on('uncaughtException', function (ex) {
+    try {
+        var msg = 'uncaughtException: ' + ((ex && ex.stack) ? ex.stack : ex);
+        if ((meshserver != null) && (typeof meshserver.debug == 'function')) { meshserver.debug('main', msg); }
+        console.error(msg);
+    } catch (ex2) { try { console.error('uncaughtException handler failure: ' + ex2); } catch (ex3) { } }
+});
+process.on('unhandledRejection', function (reason) {
+    try {
+        var msg = 'unhandledRejection: ' + ((reason && reason.stack) ? reason.stack : reason);
+        if ((meshserver != null) && (typeof meshserver.debug == 'function')) { meshserver.debug('main', msg); }
+        console.error(msg);
+    } catch (ex2) { try { console.error('unhandledRejection handler failure: ' + ex2); } catch (ex3) { } }
+});
+
 // Add a server warning, warnings will be shown to the administrator on the web application
 // TODO: migrate to obj.addServerWarning?
 const serverWarnings = [];
